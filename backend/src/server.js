@@ -92,15 +92,43 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ error: err.message || "Internal server error" });
 });
 
-async function initializeServices() {
+let dbRetryTimer = null;
+
+async function tryConnectDB() {
+  if (mongoose.connection.readyState === 1) {
+    serviceStatus.database = "connected";
+    serviceStatus.lastDbError = null;
+    if (dbRetryTimer) {
+      clearInterval(dbRetryTimer);
+      dbRetryTimer = null;
+    }
+    return true;
+  }
+
   try {
     await connectDB();
     serviceStatus.database = "connected";
     serviceStatus.lastDbError = null;
+    if (dbRetryTimer) {
+      clearInterval(dbRetryTimer);
+      dbRetryTimer = null;
+    }
+    return true;
   } catch (err) {
     serviceStatus.database = "disconnected";
     serviceStatus.lastDbError = err.message;
     console.error("Database initialization failed:", err.message || err);
+    return false;
+  }
+}
+
+async function initializeServices() {
+  const connected = await tryConnectDB();
+  if (!connected && process.env.MONGODB_URI?.trim() && !dbRetryTimer) {
+    dbRetryTimer = setInterval(() => {
+      tryConnectDB().catch(() => {});
+    }, 30000);
+    dbRetryTimer.unref?.();
   }
 
   const chromaOk = await checkChromaConnection();

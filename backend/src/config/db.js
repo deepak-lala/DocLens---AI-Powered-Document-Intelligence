@@ -13,7 +13,7 @@ export async function connectDB() {
     console.log("MongoDB connected");
   } catch (err) {
     throw new Error(
-      `MongoDB connection failed. Verify MONGODB_URI in backend/.env and ensure MongoDB is reachable. (${err.message})`
+      `MongoDB connection failed. Verify MONGODB_URI and ensure MongoDB Atlas Network Access allows this server's IP (0.0.0.0/0 for Render). (${err.message})`
     );
   }
 }

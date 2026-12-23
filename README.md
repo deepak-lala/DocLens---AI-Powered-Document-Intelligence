@@ -4,7 +4,8 @@
 
 A full-stack **Retrieval-Augmented Generation (RAG)** document intelligence application built with React, Vite, Express, MongoDB, ChromaDB, local `Xenova/all-MiniLM-L6-v2` embeddings, and Google Gemini.
 
-**GitHub:** [https://github.com/deepak-lala/DocLens---AI-Powered-Document-Intelligence](https://github.com/deepak-lala/DocLens---AI-Powered-Document-Intelligence)
+**GitHub:** [https://github.com/deepak-lala/DocLens---AI-Powered-Document-Intelligence](https://github.com/deepak-lala/DocLens---AI-Powered-Document-Intelligence)  
+**Backend API (Render):** [https://doclens-backend-wi6c.onrender.com](https://doclens-backend-wi6c.onrender.com) ([health check](https://doclens-backend-wi6c.onrender.com/api/health))
 
 Built by **Deepak Kumar Gupta** · © Deepak Kumar Gupta. All rights reserved.
 
@@ -184,17 +185,27 @@ Open **http://localhost:3000** in your browser and create an account.
 1. Import repository in Vercel with **Root Directory:** `frontend`.
 2. Set environment variable:
    ```env
-   VITE_API_URL=https://your-backend-service.onrender.com/api
+   VITE_API_URL=https://doclens-backend-wi6c.onrender.com/api
    ```
    *(Must include `/api` at the end. Never use `localhost` in production.)*
-3. Deploy — [frontend/vercel.json](frontend/vercel.json) handles SPA route rewrites automatically.
+3. Deploy (or **Redeploy** after changing `VITE_API_URL`) — [frontend/vercel.json](frontend/vercel.json) handles SPA route rewrites automatically.
 
 ### Backend + ChromaDB (Render)
 Use the included `render.yaml` / `docker/backend.Dockerfile` (repo-root build context) and configure:
+- `NODE_ENV` — `production`
 - `MONGODB_URI` — MongoDB Atlas connection string
 - `GEMINI_API_KEY` — Google Gemini API key
-- `JWT_SECRET` — Strong random secret
+- `GEMINI_MODEL` — `gemini-3.5-flash-lite`
+- `JWT_SECRET` — Strong random secret (auto-generated via Blueprint)
+- `CHROMA_URL` — `http://127.0.0.1:8000` (bundled ChromaDB)
+- `CHROMA_PATH` — `/tmp/chroma`
 - `FRONTEND_URL` — Exact Vercel production URL (comma-separated if multiple)
+
+> **MongoDB Atlas Network Access (important for Render):** Render uses dynamic outbound IPs. In **MongoDB Atlas → Security → Network Access → Add IP Address**, allow **`0.0.0.0/0`** so Render can connect to your cluster.
+>
+> **Persistent vectors:** On Render Starter+, attach a persistent disk mounted at `/tmp/chroma`, or point `CHROMA_URL` to a dedicated hosted ChromaDB service.
+
+Verify deployment at `https://doclens-backend-wi6c.onrender.com/api/health` — confirm `"database": "connected"`, `"chroma": "connected"`, and `"geminiConfigured": true`.
 
 ---
 
