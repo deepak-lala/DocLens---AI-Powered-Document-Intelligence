@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+
+# Environment secrets
+.env
+.env.local
+.env.*.local
+*.env
+
+# Keep example env files
+!.env.example
+!**/.env.example
+
+# Python virtual environments & cache
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Uploads & local database / vector data
+backend/uploads/
+chroma_data/
+mongo_data/
+
+# Build output & temporary files
+dist/
+build/
+frontend/dist/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
