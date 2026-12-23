@@ -1,22 +1,16 @@
-# Render Blueprint — deploy backend + ChromaDB
-# Frontend: deploy separately on Vercel (see README Deployment section)
+# Render Blueprint — DocLens Backend + Bundled ChromaDB
+# Frontend deploys separately on Vercel (Root Directory: frontend)
 #
-# After deploy, set on the backend service:
-#   FRONTEND_URL=https://your-app.vercel.app
+# After deploying the Vercel frontend, set on doclens-backend:
+#   FRONTEND_URL=https://your-doclens-app.vercel.app
+#
+# Note: docker/backend.Dockerfile runs ChromaDB locally inside the container
+# on 127.0.0.1:8000. On Render Starter+, attach a persistent disk mounted at
+# /tmp/chroma (or point CHROMA_URL to a dedicated hosted ChromaDB service).
 
 services:
   - type: web
-    name: docchat-chroma
-    runtime: docker
-    plan: free
-    dockerfilePath: ./docker/chroma.Dockerfile
-    healthCheckPath: /api/v1/heartbeat
-    envVars:
-      - key: IS_PERSISTENT
-        value: "TRUE"
-
-  - type: web
-    name: docchat-backend
+    name: doclens-backend
     runtime: docker
     plan: free
     dockerfilePath: ./docker/backend.Dockerfile
@@ -29,7 +23,6 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: CHROMA_URL
-        sync: false
-      # Set manually after deploy, e.g. https://docchat-chroma.onrender.com
+        value: http://127.0.0.1:8000
       - key: FRONTEND_URL
         sync: false

@@ -12,40 +12,54 @@ export async function ensureUploadDir() {
   await fs.mkdir(UPLOAD_DIR, { recursive: true });
 }
 
-export async function processDocument(file, userId) {
-  if (!isSupportedMimeType(file.mimetype)) {
-    throw new Error("Only PDF, TXT, and Markdown files are supported");
-  }
-
-  const text = await extractText(file.path, file.mimetype);
-  if (!text) {
-    throw new Error("Could not extract text from the document");
-  }
-
-  const textChunks = chunkText(text);
-  if (textChunks.length === 0) {
-    throw new Error("Document produced no readable content");
-  }
-
-  const doc = await Document.create({
-    userId,
-    filename: file.filename,
-    originalName: file.originalname,
-    mimeType: file.mimetype,
-    size: file.size,
-    chunkCount: textChunks.length,
-  });
-
+async function removeTempFile(filePath) {
+  if (!filePath) return;
   try {
-    await addDocumentChunks(userId, doc._id, textChunks);
-  } catch (err) {
-    await Document.findByIdAndDelete(doc._id);
-    throw new Error(
-      `Failed to index document in ChromaDB. Is Chroma running? ${err.message}`
-    );
+    await fs.unlink(filePath);
+  } catch {
+    // file may already be removed
   }
+}
 
-  return doc;
+export async function processDocument(file, userId) {
+  try {
+    if (!isSupportedMimeType(file.mimetype)) {
+      throw new Error("Only PDF, TXT, and Markdown files are supported");
+    }
+
+    const text = await extractText(file.path, file.mimetype);
+    if (!text) {
+      throw new Error("Could not extract text from the document");
+    }
+
+    const textChunks = chunkText(text);
+    if (textChunks.length === 0) {
+      throw new Error("Document produced no readable content");
+    }
+
+    const doc = await Document.create({
+      userId,
+      filename: file.filename,
+      originalName: file.originalname,
+      mimeType: file.mimetype,
+      size: file.size,
+      chunkCount: textChunks.length,
+    });
+
+    try {
+      await addDocumentChunks(userId, doc._id, textChunks);
+    } catch (err) {
+      await Document.findByIdAndDelete(doc._id);
+      throw new Error(
+        `Failed to index document in ChromaDB. Is Chroma running? ${err.message}`
+      );
+    }
+
+    return doc;
+  } catch (err) {
+    await removeTempFile(file?.path);
+    throw err;
+  }
 }
 
 export async function listDocuments(userId) {

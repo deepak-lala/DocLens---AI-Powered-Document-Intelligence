@@ -11,19 +11,27 @@ import {
 
 const router = Router();
 
-const storage = multer.diskStorage({
-  destination: "uploads/",
-  filename: (_req, file, cb) => {
-    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    cb(null, unique + path.extname(file.originalname));
-  },
-});
+const MIME_TO_EXT = {
+  "application/pdf": ".pdf",
+  "text/plain": ".txt",
+  "text/markdown": ".md",
+  "text/x-markdown": ".md",
+};
 
 const EXT_TO_MIME = {
   ".pdf": "application/pdf",
   ".txt": "text/plain",
   ".md": "text/markdown",
 };
+
+const storage = multer.diskStorage({
+  destination: "uploads/",
+  filename: (_req, file, cb) => {
+    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    const safeExt = MIME_TO_EXT[file.mimetype] || EXT_TO_MIME[path.extname(file.originalname || "").toLowerCase()] || "";
+    cb(null, unique + safeExt);
+  },
+});
 
 const upload = multer({
   storage,

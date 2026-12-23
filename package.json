@@ -9,6 +9,7 @@
     "dev:frontend": "npm --prefix frontend run dev",
     "dev:backend": "npm --prefix backend start",
     "build": "npm --prefix frontend run build",
+    "test": "npm --prefix backend test",
     "start": "npm --prefix backend start",
     "install:all": "npm --prefix backend ci && npm --prefix frontend ci"
   }
