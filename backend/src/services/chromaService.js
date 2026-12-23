@@ -122,11 +122,16 @@ async function collectionRequest(operation, label) {
 
 export async function checkChromaConnection() {
   try {
-    await withChromaRetry(
-      () => chromaRequest("/api/v2/heartbeat"),
-      "health check"
-    );
-    return true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+    try {
+      const response = await fetch(`${getBaseUrl()}/api/v2/heartbeat`, {
+        signal: controller.signal,
+      });
+      return response.ok;
+    } finally {
+      clearTimeout(timer);
+    }
   } catch (err) {
     console.warn("ChromaDB health check failed:", getErrorMessage(err));
     return false;

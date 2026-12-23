@@ -32,7 +32,7 @@ MongoDB stores user accounts, document metadata, and chat history
        ↓
 User asks a question (scoped to selected document + last 6 messages)
        ↓
-Query embedding → ChromaDB cosine similarity search → Top-K chunks → Gemini (gemini-2.5-flash)
+Query embedding → ChromaDB cosine similarity search → Top-K chunks → Gemini (gemini-3.5-flash-lite)
        ↓
 JSON answer + source citations returned to UI and saved in MongoDB chat history
 ```
@@ -48,7 +48,7 @@ JSON answer + source citations returned to UI and saved in MongoDB chat history
 | Database   | MongoDB (Mongoose — users, documents, history) |
 | Vector DB  | ChromaDB (embeddings + chunk text)             |
 | Embeddings | `Xenova/all-MiniLM-L6-v2` (local, free)        |
-| LLM        | Google Gemini `gemini-2.5-flash`               |
+| LLM        | Google Gemini `gemini-3.5-flash-lite`          |
 
 ---
 
@@ -89,6 +89,7 @@ FRONTEND_URL=http://localhost:3000
 | `MONGODB_URI`    | Yes      | MongoDB connection string (Atlas or local)             |
 | `JWT_SECRET`     | Yes      | Secret string used to sign/verify JWT login tokens     |
 | `GEMINI_API_KEY` | For Q&A  | Google Gemini API key for generating answers           |
+| `GEMINI_MODEL`   | No       | Gemini model ID (default: `gemini-3.5-flash-lite`)     |
 | `CHROMA_URL`     | For RAG  | ChromaDB URL (default: `http://localhost:8000`)        |
 | `FRONTEND_URL`   | Yes      | Comma-separated allowed CORS origins                   |
 | `PORT`           | No       | Backend port (default: `5000`)                         |

@@ -35,7 +35,9 @@ Question: ${question}`;
 
 export async function generateAnswer(question, contextChunks, history = []) {
   const client = getClient();
-  const model = client.getGenerativeModel({ model: "gemini-2.5-flash" });
+  const model = client.getGenerativeModel({
+    model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
+  });
   const result = await model.generateContent(
     buildPrompt(question, contextChunks, history)
   );
