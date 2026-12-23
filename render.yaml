@@ -1,12 +1,15 @@
 # Render Blueprint — DocLens Backend + Bundled ChromaDB
 # Frontend deploys separately on Vercel (Root Directory: frontend)
 #
-# After deploying the Vercel frontend, set on doclens-backend:
-#   FRONTEND_URL=https://your-doclens-app.vercel.app
+# Required manual env vars in Render Dashboard:
+#   MONGODB_URI    = your MongoDB Atlas connection string
+#   GEMINI_API_KEY = your Google Gemini API key
+#   FRONTEND_URL   = https://your-doclens-app.vercel.app
 #
-# Note: docker/backend.Dockerfile runs ChromaDB locally inside the container
-# on 127.0.0.1:8000. On Render Starter+, attach a persistent disk mounted at
-# /tmp/chroma (or point CHROMA_URL to a dedicated hosted ChromaDB service).
+# Note: docker/backend.Dockerfile starts ChromaDB inside the same container when
+# CHROMA_URL points to 127.0.0.1/localhost. On Render Starter+, attach a
+# persistent disk mounted at /tmp/chroma (or set CHROMA_URL to a dedicated
+# hosted ChromaDB service to reduce RAM usage on smaller plans).
 
 services:
   - type: web
@@ -16,13 +19,19 @@ services:
     dockerfilePath: ./docker/backend.Dockerfile
     healthCheckPath: /api/health
     envVars:
+      - key: NODE_ENV
+        value: production
       - key: MONGODB_URI
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
       - key: JWT_SECRET
         generateValue: true
       - key: CHROMA_URL
         value: http://127.0.0.1:8000
+      - key: CHROMA_PATH
+        value: /tmp/chroma
       - key: FRONTEND_URL
         sync: false

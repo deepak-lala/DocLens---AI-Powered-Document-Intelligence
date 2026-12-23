@@ -4,10 +4,13 @@ let genAI;
 
 function getClient() {
   if (!genAI) {
-    if (!process.env.GEMINI_API_KEY) {
-      throw new Error("GEMINI_API_KEY is not configured");
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    if (!apiKey) {
+      throw new Error(
+        "GEMINI_API_KEY is not configured. Add it to your environment variables (backend/.env locally or Render Dashboard -> Environment in production)."
+      );
     }
-    genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+    genAI = new GoogleGenerativeAI(apiKey);
   }
   return genAI;
 }
@@ -35,9 +38,8 @@ Question: ${question}`;
 
 export async function generateAnswer(question, contextChunks, history = []) {
   const client = getClient();
-  const model = client.getGenerativeModel({
-    model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
-  });
+  const modelName = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+  const model = client.getGenerativeModel({ model: modelName });
   const result = await model.generateContent(
     buildPrompt(question, contextChunks, history)
   );

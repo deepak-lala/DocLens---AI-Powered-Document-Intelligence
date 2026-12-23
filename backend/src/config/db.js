@@ -1,7 +1,13 @@
 import mongoose from "mongoose";
 
 export async function connectDB() {
-  const uri = process.env.MONGODB_URI?.trim() || "mongodb://localhost:27017/rag-app";
+  const configured = process.env.MONGODB_URI?.trim();
+  if (!configured && process.env.NODE_ENV === "production") {
+    throw new Error(
+      "MONGODB_URI is missing in production environment variables. Add it in your hosting dashboard (e.g., Render -> Environment) and redeploy."
+    );
+  }
+  const uri = configured || "mongodb://localhost:27017/rag-app";
   try {
     await mongoose.connect(uri, { serverSelectionTimeoutMS: 8000 });
     console.log("MongoDB connected");

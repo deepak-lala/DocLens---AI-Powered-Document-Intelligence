@@ -2,6 +2,7 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import multer from "multer";
+import mongoose from "mongoose";
 import { connectDB } from "./config/db.js";
 import { ensureUploadDir } from "./services/documentService.js";
 import { checkChromaConnection } from "./services/chromaService.js";
@@ -10,7 +11,15 @@ import documentRoutes from "./routes/documents.js";
 import chatRoutes from "./routes/chat.js";
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = Number(process.env.PORT) || 5000;
+const HOST = "0.0.0.0";
+const isProd = process.env.NODE_ENV === "production";
+
+const serviceStatus = {
+  database: "connecting",
+  chroma: "checking",
+  lastDbError: null,
+};
 
 app.disable("x-powered-by");
 
@@ -41,7 +50,24 @@ app.use(
 app.use(express.json({ limit: "2mb" }));
 
 app.get("/api/health", (_req, res) => {
-  res.json({ status: "ok", service: "doclens-api" });
+  const readyState = mongoose.connection.readyState;
+  const dbState =
+    readyState === 1
+      ? "connected"
+      : readyState === 2
+        ? "connecting"
+        : "disconnected";
+
+  res.status(200).json({
+    status: "ok",
+    service: "doclens-api",
+    database: dbState,
+    chroma: serviceStatus.chroma,
+    geminiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+    ...(serviceStatus.lastDbError && dbState !== "connected"
+      ? { databaseError: serviceStatus.lastDbError }
+      : {}),
+  });
 });
 
 app.use("/api/auth", authRoutes);
@@ -66,30 +92,58 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ error: err.message || "Internal server error" });
 });
 
-async function start() {
-  if (!process.env.JWT_SECRET) {
-    throw new Error("JWT_SECRET is missing from backend/.env — add it and restart.");
+async function initializeServices() {
+  try {
+    await connectDB();
+    serviceStatus.database = "connected";
+    serviceStatus.lastDbError = null;
+  } catch (err) {
+    serviceStatus.database = "disconnected";
+    serviceStatus.lastDbError = err.message;
+    console.error("Database initialization failed:", err.message || err);
   }
-  if (!process.env.GEMINI_API_KEY) {
-    console.warn(
-      "WARNING: GEMINI_API_KEY is missing from backend/.env — auth and uploads will work, but AI Q&A will fail until it is set."
-    );
-  }
-  await ensureUploadDir();
-  await connectDB();
 
   const chromaOk = await checkChromaConnection();
+  serviceStatus.chroma = chromaOk ? "connected" : "unreachable";
   if (!chromaOk) {
     console.warn(
-      "WARNING: ChromaDB is not running. Start it with: chroma run --path ./chroma_data --port 8000"
+      "WARNING: ChromaDB is not reachable yet. Document upload/search requires ChromaDB at CHROMA_URL."
     );
   } else {
     console.log("ChromaDB connected");
   }
+}
 
-  app.listen(PORT, () => {
-    console.log(`DocLens API running on http://localhost:${PORT}`);
+async function start() {
+  if (!process.env.JWT_SECRET?.trim()) {
+    throw new Error(
+      isProd
+        ? "JWT_SECRET is missing. Set JWT_SECRET in your hosting dashboard environment variables and redeploy."
+        : "JWT_SECRET is missing from backend/.env — add it and restart."
+    );
+  }
+  if (!process.env.GEMINI_API_KEY?.trim()) {
+    console.warn(
+      isProd
+        ? "WARNING: GEMINI_API_KEY is not configured in environment variables (Render Dashboard -> Environment). Auth and uploads will work, but AI Q&A will fail until it is set."
+        : "WARNING: GEMINI_API_KEY is missing from backend/.env — auth and uploads will work, but AI Q&A will fail until it is set."
+    );
+  }
+
+  await ensureUploadDir();
+
+  // Bind Render's assigned PORT on 0.0.0.0 immediately so port scanning and
+  // /api/health checks succeed without waiting on external DB/Chroma warm-up.
+  const server = app.listen(PORT, HOST, () => {
+    console.log(`DocLens API listening on http://${HOST}:${PORT}`);
   });
+
+  server.on("error", (err) => {
+    console.error("HTTP server error:", err.message || err);
+    process.exit(1);
+  });
+
+  await initializeServices();
 }
 
 start().catch((err) => {

@@ -1,4 +1,10 @@
-const API_BASE = (import.meta.env.VITE_API_URL || "/api").replace(/\/+$/, "");
+function resolveApiBase(rawUrl) {
+  const trimmed = (rawUrl || "").trim().replace(/\/+$/, "");
+  if (!trimmed) return "/api";
+  return trimmed.endsWith("/api") ? trimmed : `${trimmed}/api`;
+}
+
+const API_BASE = resolveApiBase(import.meta.env.VITE_API_URL);
 const TOKEN_KEY = "docchat_token";
 
 export function getToken() {
@@ -42,10 +48,14 @@ async function request(path, options = {}) {
     }
   }
   if (!res.ok) {
-    const fallback =
-      res.status >= 500 && !text
-        ? "Unable to connect to the backend server. Please ensure the backend API is running and try again."
-        : `Request failed (${res.status})`;
+    let fallback = `Request failed (${res.status})`;
+    if (res.status === 405 && !text) {
+      fallback =
+        "API returned 405 Method Not Allowed. If running on Vercel, set VITE_API_URL in your Vercel Environment Variables to your deployed backend URL (ending with /api) and redeploy.";
+    } else if (res.status >= 500 && !text) {
+      fallback =
+        "Unable to connect to the backend server. Please ensure the backend API is running and try again.";
+    }
     throw new Error(data.error || text || fallback);
   }
   return data;
